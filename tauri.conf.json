@@ -1,0 +1,26 @@
+{
+  "productName": "CAP Monadnock Email Generator",
+  "version": "1.0.0",
+  "identifier": "com.cap.monadnock.email",
+  "build": {
+    "beforeDevCommand": "",
+    "devUrl": null,
+    "beforeBuildCommand": "",
+    "frontendDist": "../src"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "CAP Monadnock Squadron Email Generator",
+        "width": 1420,
+        "height": 920,
+        "resizable": true,
+        "fullscreen": false
+      }
+    ]
+  },
+  "plugins": {
+    "clipboard": {},
+    "shell": {}
+  }
+}

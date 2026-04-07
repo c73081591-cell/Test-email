@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAP Monadnock Squadron Email Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;500;600&display=swap');
+
+        :root {
+            --zoom: 1;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        .split-container {
+            display: flex;
+            height: calc(100vh - 57px);
+        }
+
+        .preview-frame {
+            border: none;
+            background: white;
+            width: 100%;
+            height: 100%;
+        }
+
+        .modal {
+            animation: modalPop 0.2s ease-out;
+        }
+
+        @keyframes modalPop {
+            from {
+                transform: scale(0.95);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body class="bg-[#F4F7F6] text-[#1A1A1A] dark:bg-slate-950 dark:text-slate-200">
+
+    <!-- Header -->
+    <div class="h-14 bg-white dark:bg-slate-900 border-b border-[#D1D9D7] dark:border-slate-700 px-6 flex items-center justify-between shadow-sm">
+        <div class="flex items-center gap-x-8">
+            <div class="flex items-center gap-x-2">
+                <span class="text-2xl font-semibold tracking-tight">CAP Monadnock</span>
+                <span class="text-xl text-blue-600 font-medium">Email Generator</span>
+            </div>
+
+            <div class="flex items-center gap-x-6 text-sm font-medium">
+                <button onclick="editList('instructors')" class="flex items-center gap-x-1 hover:text-blue-600 transition-colors">Change Instructors</button>
+                <button onclick="editList('events')" class="flex items-center gap-x-1 hover:text-blue-600 transition-colors">Change Events</button>
+                <button onclick="editList('agenda')" class="flex items-center gap-x-1 hover:text-blue-600 transition-colors">Edit Agenda Items</button>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-x-3">
+            <button onclick="changeZoom(-10)" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-lg">−</button>
+            <div id="zoom-display" onclick="resetZoom()" class="font-mono text-sm font-semibold px-3 py-1 bg-white dark:bg-slate-800 border border-[#D1D9D7] dark:border-slate-700 rounded-lg cursor-pointer min-w-[68px] text-center">100%</div>
+            <button onclick="changeZoom(10)" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-lg">+</button>
+
+            <div class="h-6 w-px bg-[#D1D9D7] dark:bg-slate-700 mx-2"></div>
+
+            <button onclick="saveDraft()" class="px-4 h-8 text-sm font-medium border border-[#D1D9D7] dark:border-slate-700 rounded-lg hover:bg-white dark:hover:bg-slate-800 flex items-center gap-x-1">💾 Save Draft</button>
+        </div>
+    </div>
+
+    <div class="split-container">
+        <!-- LEFT PANE -->
+        <div class="flex-1 overflow-auto p-8 space-y-10 bg-white dark:bg-slate-900 border-r border-[#D1D9D7] dark:border-slate-700">
+            <!-- MEETING BASICS, REQUIRED ITEMS, AGENDA, COLOR GUARD, HOURLY SCHEDULE, PERTINENT DETAILS -->
+            <!-- (All your original UI elements are unchanged) -->
+            <!-- MEETING BASICS -->
+            <div>
+                <h2 class="text-xl font-semibold mb-4 flex items-center gap-x-2"><span>MEETING BASICS</span></h2>
+                <div class="grid grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Meeting Date</label>
+                        <div class="flex gap-3">
+                            <input id="meeting_date" type="text" class="flex-1 px-4 py-3 border border-[#D1D9D7] dark:border-slate-600 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-base" onchange="liveUpdate()">
+                            <button onclick="setNextWednesday()" class="px-6 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl font-medium flex-shrink-0">Next Wednesday</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Location</label>
+                        <select id="location_select" onchange="toggleManualLocation(); liveUpdate()" class="w-full px-4 py-3 border border-[#D1D9D7] dark:border-slate-600 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-base">
+                            <option value="Keene Airport - 80 Airport Road">Keene Airport - 80 Airport Road</option>
+                            <option value="Keene Family YMCA - 200 Summit Rd">Keene Family YMCA - 200 Summit Rd</option>
+                            <option value="Other (Manual Entry)">Other (Manual Entry)</option>
+                        </select>
+                        <input id="manual_location" placeholder="Enter custom location..." class="mt-2 w-full px-4 py-3 border border-[#D1D9D7] dark:border-slate-600 rounded-2xl hidden focus:outline-none focus:ring-2 focus:ring-blue-500 text-base" oninput="liveUpdate()">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1.5">Uniform of the Day</label>
+                        <select id="uniform" onchange="liveUpdate()" class="w-full px-4 py-3 border border-[#D1D9D7] dark:border-slate-600 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-base">
+                            <option value="Blues">Blues</option>
+                            <option value="PTU">PTU</option>
+                            <option value="OCP">OCP</option>
+                            <option value="ABU">ABU</option>
+                            <option value="PT Gear">PT Gear</option>
+                            <option value="Not specified">Not specified</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- REQUIRED ITEMS -->
+                <div class="mt-8">
+                    <label class="block text-sm font-semibold mb-3">REQUIRED ITEMS</label>
+                    <div class="grid grid-cols-3 gap-3 text-sm">
+                        <label class="flex items-center gap-x-2 cursor-pointer"><input id="capid" type="checkbox" checked onchange="liveUpdate()" class="w-4 h-4 accent-blue-600"> CAP ID</label>
+                        <label class="flex items-center gap-x-2 cursor-pointer"><input id="pen" type="checkbox" checked onchange="liveUpdate()" class="w-4 h-4 accent-blue-600"> Pen/Pencil</label>
+                        <label class="flex items-center gap-x-2 cursor-pointer"><input id="hydration" type="checkbox" checked onchange="liveUpdate()" class="w-4 h-4 accent-blue-600"> Hydration</label>
+                        <label class="flex items-center gap-x-2 cursor-pointer"><input id="binder" type="checkbox" onchange="liveUpdate()" class="w-4 h-4 accent-blue-600"> Binder/Notebook</label>
+                        <label class="flex items-center gap-x-2 cursor-pointer"><input id="lunch" type="checkbox" onchange="liveUpdate()" class="w-4 h-4 accent-blue-600"> Lunch</label>
+                        <label class="flex items-center gap-x-2 cursor-pointer"><input id="gloves" type="checkbox" onchange="liveUpdate()" class="w-4 h-4 accent-blue-600"> Work Gloves</label>
+                        <label class="flex items-center gap-x-2 cursor-pointer"><input id="winter" type="checkbox" onchange="liveUpdate()" class="w-4 h-4 accent-blue-600"> Winter Gear</label>
+                        <label class="flex items-center gap-x-2 cursor-pointer"><input id="esgear" type="checkbox" onchange="liveUpdate()" class="w-4 h-4 accent-blue-600"> ES Gear</label>
+                    </div>
+                    <div class="mt-4 grid grid-cols-2 gap-3">
+                        <input id="custom1" type="text" placeholder="Custom item 1" class="px-4 py-3 border border-[#D1D9D7] dark:border-slate-600 rounded-2xl text-sm" oninput="liveUpdate()">
+                        <input id="custom2" type="text" placeholder="Custom item 2" class="px-4 py-3 border border-[#D1D9D7] dark:border-slate-600 rounded-2xl text-sm" oninput="liveUpdate()">
+                    </div>
+                </div>
+
+                <!-- AGENDA -->
+                <div class="mt-8">
+                    <label class="block text-sm font-semibold mb-3">AGENDA</label>
+                    <div class="flex gap-4">
+                        <div class="flex-1"><select id="primary" onchange="liveUpdate()" class="w-full px-4 py-3 border border-[#D1D9D7] dark:border-slate-600 rounded-2xl text-base"></select></div>
+                        <div class="flex-1"><select id="secondary" onchange="liveUpdate()" class="w-full px-4 py-3 border border-[#D1D9D7] dark:border-slate-600 rounded-2xl text-base"></select></div>
+                        <div class="flex-1"><select id="tertiary" onchange="liveUpdate()" class="w-full px-4 py-3 border border-[#D1D9D7] dark:border-slate-600 rounded-2xl text-base"></select></div>
+                    </div>
+                </div>
+
+                <!-- Color Guard -->
+                <div class="mt-6 flex items-center gap-x-3 bg-amber-50 dark:bg-slate-800 border border-amber-200 dark:border-slate-700 rounded-3xl px-5 py-3">
+                    <input id="cg_meet" type="checkbox" onchange="liveUpdate()" class="w-5 h-5 accent-amber-500">
+                    <div>
+                        <span class="font-medium">Color Guard meeting 1700-1800 this week</span>
+                        <span class="text-xs block text-slate-500 dark:text-slate-400">(auto-detected from calendar)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HOURLY SCHEDULE -->
+            <div>
+                <h2 class="text-xl font-semibold mb-4">HOURLY SCHEDULE</h2>
+                <table id="schedule_table" class="w-full border border-[#D1D9D7] dark:border-slate-700 rounded-3xl overflow-hidden">
+                    <thead>
+                        <tr class="bg-slate-50 dark:bg-slate-800">
+                            <th class="py-3 px-4 text-left font-medium w-32">Time</th>
+                            <th class="py-3 px-4 text-left font-medium">Event</th>
+                            <th class="py-3 px-4 text-left font-medium">Instructor / Lead</th>
+                            <th class="w-10"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="schedule_body" class="divide-y"></tbody>
+                </table>
+                <button onclick="addScheduleRow()" class="mt-4 flex items-center gap-x-2 text-blue-600 hover:text-blue-700 font-medium">
+                    <span class="text-2xl leading-none">+</span> Add New Time Slot
+                </button>
+            </div>
+
+            <!-- PERTINENT DETAILS -->
+            <div>
+                <h2 class="text-xl font-semibold mb-4">PERTINENT DETAILS</h2>
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium mb-1">Weather Alert</label>
+                        <textarea id="weather" rows="2" oninput="liveUpdate()" class="w-full px-4 py-3 border border-[#D1D9D7] dark:border-slate-600 rounded-3xl focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none text-sm"></textarea>
+                    </div>
+                    <div class="grid grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Additional Section Title</label>
+                            <select id="additional_title" onchange="liveUpdate()" class="w-full px-4 py-3 border border-[#D1D9D7] dark:border-slate-600 rounded-3xl text-sm">
+                                <option value="None">None</option>
+                                <option value="Special Announcement">Special Announcement</option>
+                                <option value="Update">Update</option>
+                                <option value="Note">Note</option>
+                                <option value="Urgent">Urgent</option>
+                                <option value="Action Required">Action Required</option>
+                                <option value="Friendly Reminder">Friendly Reminder</option>
+                                <option value="Your Thoughts?">Your Thoughts?</option>
+                                <option value="Invitation">Invitation</option>
+                                <option value="Collaboration">Collaboration</option>
+                                <option value="Following Up">Following Up</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium mb-1">Additional Content</label>
+                            <textarea id="additional_content" rows="2" oninput="liveUpdate()" class="w-full px-4 py-3 border border-[#D1D9D7] dark:border-slate-600 rounded-3xl focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none text-sm"></textarea>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+                        <label class="flex items-center gap-x-2"><input id="include_monadnock" type="checkbox" checked onchange="liveUpdate()" class="accent-blue-600"> Monadnock Squadron activities</label>
+                        <label class="flex items-center gap-x-2"><input id="include_wing" type="checkbox" checked onchange="liveUpdate()" class="accent-blue-600"> Wing activities</label>
+                        <label class="flex items-center gap-x-2"><input id="include_cg" type="checkbox" checked onchange="liveUpdate()" class="accent-blue-600"> Color Guard events</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT PANE: Live Preview -->
+        <div class="flex-1 flex flex-col bg-[#F8FAF9] dark:bg-slate-950">
+            <div class="px-8 py-4 bg-white dark:bg-slate-900 border-b border-[#D1D9D7] dark:border-slate-700 flex items-center justify-between">
+                <div class="font-semibold">Live Email Preview</div>
+                <div id="live_subject" class="text-blue-600 font-medium text-sm max-w-xs truncate"></div>
+            </div>
+            <iframe id="preview_frame" class="preview-frame flex-1"></iframe>
+
+            <div class="p-6 bg-white dark:bg-slate-900 border-t border-[#D1D9D7] dark:border-slate-700 flex gap-4">
+                <button onclick="copyFormatted()" class="flex-1 py-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-3xl font-semibold text-lg shadow-inner flex items-center justify-center gap-x-2">Copy</button>
+                <button onclick="sendToGmail()" class="flex-1 py-4 bg-blue-600 hover:bg-blue-700 text-white rounded-3xl font-semibold text-lg shadow-inner flex items-center justify-center gap-x-2">Send to Gmail</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDIT MODAL -->
+    <dialog id="edit_dialog" class="modal w-[560px] rounded-3xl shadow-2xl p-0 border-0 backdrop:bg-black/60">
+        <div class="p-6">
+            <div id="modal_title" class="font-semibold text-xl mb-6"></div>
+            <div id="list_container" class="max-h-[420px] overflow-auto space-y-2 pr-2"></div>
+            <div class="flex gap-3 mt-8">
+                <button onclick="addListItem()" class="flex-1 py-3 border border-[#D1D9D7] dark:border-slate-700 rounded-2xl font-medium flex items-center justify-center gap-x-2">+ Add New Item</button>
+                <button onclick="saveEditedList()" class="flex-1 py-3 bg-blue-600 text-white rounded-2xl font-semibold">Save Changes</button>
+                <button onclick="closeModal()" class="flex-1 py-3 border border-[#D1D9D7] dark:border-slate-700 rounded-2xl font-medium">Cancel</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script type="module">
+        import { invoke } from '@tauri-apps/api/core'
+        import { writeText } from '@tauri-apps/plugin-clipboard-manager'
+
+        // ====================== STATE ======================
+        let state = {
+        instructors: [],
+        events: [],
+        agenda: [],
+        meeting_date: "",
+        location: "Keene Airport - 80 Airport Road",
+        manual_location: "",
+        uniform: "Blues",
+        capid: true,
+        pen: true,
+        hydration: true,
+        binder: false,
+        lunch: false,
+        gloves: false,
+        winter: false,
+        esgear: false,
+        custom_item1: "",
+        custom_item2: "",
+        primary: "CDI",
+        secondary: "",
+        tertiary: "",
+        cg_meet: false,
+        schedule: [
+        { time: "1800 - 1810", event: "Opening Formation", lead: "ALCON" },
+        { time: "1810 - 1830", event: "", lead: "" },
+        { time: "1830 - 1915", event: "", lead: "" },
+        { time: "1915 - 2015", event: "", lead: "" },
+        { time: "2015 - 2030", event: "", lead: "" }
+        ],
+        weather: "",
+        additional_title: "None",
+        additional_content: "",
+        include_monadnock: true,
+        include_wing: true,
+        include_cg: true,
+        zoom: 100
+        }
+
+        let icsCache = {}
+
+        // ====================== TAILWIND ======================
+        function initTailwind() {
+        tailwind.config = { content: [], theme: { extend: {} } }
+        }
+
+        // ====================== LOAD / SAVE ======================
+        async function loadData() {
+        try {
+        const lists = await invoke('load_lists')
+        state.instructors = lists.instructors
+        state.events = lists.events
+        state.agenda = lists.agenda
+
+        const draft = await invoke('load_draft')
+        const { schedule: _, ...draftWithoutSchedule } = draft || {}
+        Object.assign(state, draftWithoutSchedule)
+        } catch (e) {
+        console.warn("Could not load from Rust – using defaults", e)
+        }
+        renderAll()
+        }
+
+        async function saveDraftToRust() {
+        try {
+        await invoke('save_draft', { draft: state })
+        } catch (e) {}
+        }
+
+        async function saveListsToRust() {
+        try {
+        await invoke('save_lists', {
+        instructors: state.instructors,
+        events: state.events,
+        agenda: state.agenda
+        })
+        } catch (e) {}
+        }
+
+        // ====================== RENDER ======================
+        function renderAll() {
+        document.getElementById('meeting_date').value = state.meeting_date || ""
+        const locSelect = document.getElementById('location_select')
+        locSelect.value = state.location
+        toggleManualLocation()
+        if (state.manual_location) document.getElementById('manual_location').value = state.manual_location
+
+        document.getElementById('uniform').value = state.uniform
+        document.getElementById('capid').checked = state.capid
+        document.getElementById('pen').checked = state.pen
+        document.getElementById('hydration').checked = state.hydration
+        document.getElementById('binder').checked = state.binder
+        document.getElementById('lunch').checked = state.lunch
+        document.getElementById('gloves').checked = state.gloves
+        document.getElementById('winter').checked = state.winter
+        document.getElementById('esgear').checked = state.esgear
+        document.getElementById('custom1').value = state.custom_item1 || ""
+        document.getElementById('custom2').value = state.custom_item2 || ""
+
+        const agendaOpts = state.agenda
+        const pSel = document.getElementById('primary')
+        const sSel = document.getElementById('secondary')
+        const tSel = document.getElementById('tertiary')
+        pSel.innerHTML = agendaOpts.map(o => `<option value="${o}">${o}</option>`).join('')
+        sSel.innerHTML = `<option value="">— none —</option>` + agendaOpts.map(o => `<option value="${o}">${o}</option>`).join('')
+        tSel.innerHTML = `<option value="">— none —</option>` + agendaOpts.map(o => `<option value="${o}">${o}</option>`).join('')
+        pSel.value = state.primary || "CDI"
+        sSel.value = state.secondary || ""
+        tSel.value = state.tertiary || ""
+
+        document.getElementById('cg_meet').checked = state.cg_meet
+        renderScheduleTable()
+
+        document.getElementById('weather').value = state.weather || ""
+        document.getElementById('additional_title').value = state.additional_title || "None"
+        document.getElementById('additional_content').value = state.additional_content || ""
+
+        document.getElementById('include_monadnock').checked = state.include_monadnock
+        document.getElementById('include_wing').checked = state.include_wing
+        document.getElementById('include_cg').checked = state.include_cg
+
+        liveUpdate()
+        }
+
+        function renderScheduleTable() {
+        const tbody = document.getElementById('schedule_body')
+        tbody.innerHTML = ""
+        state.schedule.forEach((row, i) => {
+        const tr = document.createElement('tr')
+        tr.className = "hover:bg-slate-50 dark:hover:bg-slate-800"
+        tr.innerHTML = `
+        <td class="px-4 py-3">
+        <input type="text" value="${row.time}" class="w-full bg-transparent border border-transparent focus:border-blue-400 rounded-xl px-3 py-1 text-sm font-medium" oninput="updateScheduleTime(${i}, this.value)">
+        </td>
+        <td class="px-4 py-3">
+        <select onchange="updateScheduleEvent(${i}, this.value)" class="w-full bg-transparent border border-transparent focus:border-blue-400 rounded-xl px-3 py-1 text-sm">
+        ${state.events.map(e => `<option value="${e}" ${e === row.event ? 'selected' : ''}>${e}</option>`).join('')}
+        </select>
+        </td>
+        <td class="px-4 py-3">
+        <select onchange="updateScheduleLead(${i}, this.value)" class="w-full bg-transparent border border-transparent focus:border-blue-400 rounded-xl px-3 py-1 text-sm">
+        ${state.instructors.map(l => `<option value="${l}" ${l === row.lead ? 'selected' : ''}>${l}</option>`).join('')}
+        </select>
+        </td>
+        <td class="px-2">
+        <button onclick="removeScheduleRow(${i})" class="text-red-500 hover:text-red-600 text-xl leading-none">×</button>
+        </td>`
+        tbody.appendChild(tr)
+        })
+        }
+
+        // ====================== SCHEDULE HELPERS ======================
+        window.updateScheduleTime = (i, val) => { state.schedule[i].time = val; liveUpdate() }
+        window.updateScheduleEvent = (i, val) => { state.schedule[i].event = val; liveUpdate() }
+        window.updateScheduleLead = (i, val) => { state.schedule[i].lead = val; liveUpdate() }
+
+        window.addScheduleRow = () => {
+        const last = state.schedule[state.schedule.length - 1]
+        let newTime = "2030 - 2130"
+        if (last && last.time.includes('-')) {
+        const end = last.time.split('-')[1].trim()
+        if (end.length >= 4) {
+        let hour = parseInt(end.substring(0, 2))
+        newTime = `${(hour + 1).toString().padStart(2, '0')}00 - ${(hour + 2).toString().padStart(2, '0')}00`
+        }
+        }
+        state.schedule.push({ time: newTime, event: "", lead: "" })
+        renderScheduleTable()
+        liveUpdate()
+        }
+
+        window.removeScheduleRow = (i) => {
+        if (state.schedule.length > 1) {
+        state.schedule.splice(i, 1)
+        renderScheduleTable()
+        liveUpdate()
+        }
+        }
+
+        // ====================== LIVE PREVIEW + AUTO-SAVE ======================
+        async function liveUpdate() {
+        // Sync DOM → state
+        state.meeting_date = document.getElementById('meeting_date').value
+        state.location = document.getElementById('location_select').value
+        state.manual_location = document.getElementById('manual_location').value
+        state.uniform = document.getElementById('uniform').value
+        state.capid = document.getElementById('capid').checked
+        state.pen = document.getElementById('pen').checked
+        state.hydration = document.getElementById('hydration').checked
+        state.binder = document.getElementById('binder').checked
+        state.lunch = document.getElementById('lunch').checked
+        state.gloves = document.getElementById('gloves').checked
+        state.winter = document.getElementById('winter').checked
+        state.esgear = document.getElementById('esgear').checked
+        state.custom_item1 = document.getElementById('custom1').value
+        state.custom_item2 = document.getElementById('custom2').value
+        state.primary = document.getElementById('primary').value
+        state.secondary = document.getElementById('secondary').value
+        state.tertiary = document.getElementById('tertiary').value
+        state.cg_meet = document.getElementById('cg_meet').checked
+        state.weather = document.getElementById('weather').value
+        state.additional_title = document.getElementById('additional_title').value
+        state.additional_content = document.getElementById('additional_content').value
+        state.include_monadnock = document.getElementById('include_monadnock').checked
+        state.include_wing = document.getElementById('include_wing').checked
+        state.include_cg = document.getElementById('include_cg').checked
+
+        const html = await generateEmailHTML()
+        document.getElementById('preview_frame').srcdoc = html
+
+        // Live subject line
+        const shortLoc = state.location.includes("Airport") ? "Airport" : (state.location.includes("YMCA") ? "YMCA" : state.location)
+        const startTime = state.cg_meet ? "1700" : (state.schedule[0] ? state.schedule[0].time.split(' - ')[0] : "1800")
+        const subject = `[Meeting] ${state.meeting_date} - ${startTime}hrs - ${state.primary} - ${shortLoc}`
+        document.getElementById('live_subject').textContent = subject
+
+        // Auto-save draft after every change
+        await saveDraftToRust()
+        }
+
+        async function generateEmailHTML() {
+        // (Your original generateEmailHTML function – unchanged)
+        const parsedDate = parseMeetingDate()
+        const location = state.location === "Other (Manual Entry)" ? (state.manual_location || "Keene Airport - 80 Airport Road") : state.location
+        const short_location = location.includes("Airport") ? "Airport" : (location.includes("YMCA") ? "YMCA" : location)
+        const start_time = state.cg_meet ? "1700" : (state.schedule[0] ? state.schedule[0].time.split(" - ")[0] : "1800")
+        const end_time = state.schedule.length ? state.schedule[state.schedule.length - 1].time.split(" - ")[1] || "2030" : "2030"
+
+        const required = []
+        if (state.capid) required.push("CAP ID")
+        if (state.pen) required.push("Pen/Pencil")
+        if (state.hydration) required.push("Hydration")
+        if (state.binder) required.push("Binder/Notebook")
+        if (state.lunch) required.push("Lunch")
+        if (state.gloves) required.push("Work Gloves")
+        if (state.winter) required.push("Winter Gear")
+        if (state.esgear) required.push("ES Gear")
+        if (state.custom_item1) required.push(state.custom_item1)
+        if (state.custom_item2) required.push(state.custom_item2)
+
+        const agendaText = [state.primary, state.secondary, state.tertiary].filter(Boolean).join(", ") || "Not specified"
+
+        let monadnockHtml = "<li>Section disabled by user.</li>"
+        let wingHtml = "<li>Section disabled by user.</li>"
+        let cgHtml = "<li>Section disabled by user.</li>"
+
+        if (state.include_monadnock) monadnockHtml = await getIcsHtml("https://calendar.google.com/calendar/ical/c_s2bibm8sg6c86bn2ofdd3fo8lg%40group.calendar.google.com/public/basic.ics", "Monadnock Squadron activities", parsedDate)
+        if (state.include_wing) wingHtml = await getIcsHtml("https://calendar.google.com/calendar/ical/c_fced06e5e9740082b17199ff9649399ebe6d6a3efedf417d3cc0cf8c820a0e49%40group.calendar.google.com/public/basic.ics", "Wing activities", parsedDate)
+        if (state.include_cg) cgHtml = await getIcsHtml("https://calendar.google.com/calendar/ical/c_608918b52d13b9ae670ba0ebc9e8ab1e0ec0d815a86504e84e463347388a6c89%40group.calendar.google.com/public/basic.ics", "Color Guard events", parsedDate)
+
+        let scheduleRows = ""
+        if (state.cg_meet) {
+        scheduleRows += `<tr><td style="text-align:center;border:1px solid #ddd">1700 - 1800</td><td style="text-align:center;border:1px solid #ddd">Color Guard Meeting</td><td style="text-align:center;border:1px solid #ddd">Flight Staff</td></tr>`
+        }
+        state.schedule.forEach(slot => {
+        scheduleRows += `<tr><td style="text-align:center;border:1px solid #ddd">${slot.time}</td><td style="text-align:center;border:1px solid #ddd">${slot.event || "(No event)"}</td><td style="text-align:center;border:1px solid #ddd">${slot.lead || "(No instructor)"}</td></tr>`
+        })
+
+        let additionalHtml = ""
+        if (state.additional_title !== "None" && state.additional_content) {
+        additionalHtml = `<h5 style="margin-left:30px">${state.additional_title}</h5><p style="margin-left:60px">${state.additional_content}</p>`
+        }
+
+        const subject = `[Meeting] ${state.meeting_date} - ${start_time}hrs - ${state.primary} - ${short_location}`
+
+        return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${subject}</title><style>body{font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.4;color:#333;max-width:800px;margin:0 auto;padding:20px;}li{line-height:1.4;margin-bottom:1em;}h4,h5{margin:0 0 8px 0;color:#1a73e8;}</style></head><body>
+        <h3 style="color:#1a73e8;border-bottom:2px solid #1a73e8;padding-bottom:10px">Email Subject - Copy Separately</h3>
+        <p style="font-size:15px;font-weight:bold;background:#f0f0f0;padding:14px;border-radius:6px;border-left:5px solid #1a73e8">${subject}</p>
+        <hr style="border:none;border-top:2px solid #1a73e8;margin:30px 0">
+        <p>Parents, Cadets, and Senior Members,</p>
+        <p>Here's the plan for our next weekly squadron meeting.</p>
+        <h4>MEETING BASICS</h4>
+        <p style="margin-left:30px"><strong>Date:</strong> ${state.meeting_date}<br><strong>Time:</strong> ${start_time} - ${end_time} hours<br><strong>Location:</strong> ${location}<br><strong>Uniform of the Day:</strong> ${state.uniform}<br><strong>Required Items:</strong> ${required.join(", ") || "None"}<br><strong>Agenda:</strong> ${agendaText}</p>
+        <h4>HOURLY SCHEDULE</h4>
+        <table border="1" cellpadding="10" cellspacing="0" style="border-collapse:collapse;width:100%;border-color:#ddd"><thead><tr style="background:#f8f9fa"><th style="border:1px solid #ddd">Time</th><th style="border:1px solid #ddd">Event</th><th style="border:1px solid #ddd">Instructor/Lead</th></tr></thead><tbody>${scheduleRows}</tbody></table>
+        <h4>PERTINENT DETAILS</h4>
+        <h5 style="margin-left:30px">WEATHER ALERT</h5><p style="margin-left:60px">${state.weather || "None reported"}</p>
+        ${additionalHtml}
+        <h5 style="margin-left:30px">REMINDER</h5><p style="margin-left:60px">If inclement weather occurs on our scheduled meeting night, always check your email before traveling to the meeting, as we may issue a late cancellation. Meetings are also automatically canceled whenever school is closed for the day.</p>
+        <h5 style="margin-left:30px">ATTENDANCE</h5><p style="margin-left:60px">If unable to attend, please indicate your expected absence using the <a href="https://forms.gle/43eZQGehsqGKmpVQ8">Attendance Form</a>.</p>
+        <h4>SAVE THE DATE / CALENDAR</h4><p>Future events can be found on our squadron calendar: <a href="https://nhwg.cap.gov/about/locations/keene-composite-squadron/keene-calendar">Keene Composite Squadron Calendar</a></p>
+        <h5 style="margin-left:30px">MONADNOCK SQUADRON ACTIVITIES</h5><ul style="margin-left:40px">${monadnockHtml}</ul>
+        <h5 style="margin-left:30px">WING ACTIVITIES</h5><ul style="margin-left:40px">${wingHtml}</ul>
+        <h5 style="margin-left:30px">COLOR GUARD EVENTS</h5><ul style="margin-left:40px">${cgHtml}</ul>
+        <h5 style="margin-left:30px">RECRUITING</h5><p style="margin-left:60px">Reminder to cadets: You can earn a ribbon for successfully recruiting new members!</p>
+        <p>Thank you in advance for your prompt attention and continued support!</p></body></html>`
+        }
+
+        // ====================== ICS PARSER ======================
+        async function getIcsHtml(url, sectionName, meetingDate = null) {
+        if (icsCache[url]) return icsCache[url]
+        try {
+        const resp = await fetch(url, { cache: "no-store" })
+        if (!resp.ok) throw new Error("HTTP error")
+        let text = await resp.text()
+        text = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n")
+        const vevents = text.match(/BEGIN:VEVENT[\s\S]*?END:VEVENT/g) || []
+        const events = []
+        const today = new Date()
+        let rangeStart = new Date(today.getFullYear(), today.getMonth(), 1)
+        let rangeEnd = new Date(today.getFullYear(), today.getMonth() + 3, 1)
+        if (meetingDate) rangeStart = new Date(meetingDate.getFullYear(), meetingDate.getMonth(), meetingDate.getDate())
+
+        for (let block of vevents) {
+        const dtstartMatch = block.match(/DTSTART[^:]*:([0-9T]+)/)
+        if (!dtstartMatch) continue
+        let startStr = dtstartMatch[1]
+        let startDt
+        if (startStr.length === 8) {
+        startDt = new Date(startStr.substring(0, 4), parseInt(startStr.substring(4, 6)) - 1, startStr.substring(6, 8))
+        } else {
+        startDt = new Date(startStr.substring(0, 4), parseInt(startStr.substring(4, 6)) - 1, startStr.substring(6, 8), parseInt(startStr.substring(9, 11)), parseInt(startStr.substring(11, 13)))
+        }
+        if (!startDt || startDt < rangeStart || startDt > rangeEnd) continue
+        const summaryMatch = block.match(/SUMMARY:(.+)/)
+        const name = summaryMatch ? summaryMatch[1].trim() : "(No title)"
+        const htmlLine = `<li><strong>${startDt.getDate()} ${startDt.toLocaleString('default', { month: 'long' })} ${startDt.getFullYear()}</strong> - ${name}</li>`
+        events.push({ dt: startDt, html: htmlLine })
+        }
+        events.sort((a, b) => a.dt - b.dt)
+        const result = events.length ? events.map(e => e.html).join("\n") : `<li>No ${sectionName} scheduled.</li>`
+        icsCache[url] = result
+        return result
+        } catch (e) {
+        return `<li>Error loading ${sectionName}</li>`
+        }
+        }
+
+        function parseMeetingDate() {
+        const str = state.meeting_date.trim()
+        if (!str) return null
+        const d = new Date(str)
+        return isNaN(d) ? null : d
+        }
+
+        // ====================== DATE HELPERS ======================
+        window.setNextWednesday = () => {
+        const today = new Date()
+        let daysAhead = (2 - today.getDay() + 7) % 7
+        if (daysAhead === 0) daysAhead = 7
+        const nextWed = new Date(today)
+        nextWed.setDate(today.getDate() + daysAhead)
+        const options = { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }
+        state.meeting_date = nextWed.toLocaleDateString('en-US', options)
+        document.getElementById('meeting_date').value = state.meeting_date
+        liveUpdate()
+        }
+
+        // ====================== COLOR GUARD AUTO-DETECT ======================
+        async function updateCgAuto() {
+        const parsed = parseMeetingDate()
+        if (!parsed) return
+        const html = await getIcsHtml("https://calendar.google.com/calendar/ical/c_608918b52d13b9ae670ba0ebc9e8ab1e0ec0d815a86504e84e463347388a6c89%40group.calendar.google.com/public/basic.ics", "Color Guard", parsed)
+        const hasCg = html.includes("<li><strong>") && !html.includes("No Color Guard")
+        state.cg_meet = hasCg
+        document.getElementById('cg_meet').checked = hasCg
+        liveUpdate()
+        }
+
+        // ====================== EDIT LISTS ======================
+        let currentEditType = null
+        window.editList = async (type) => {
+        currentEditType = type
+        const modal = document.getElementById('edit_dialog')
+        const titleEl = document.getElementById('modal_title')
+        const container = document.getElementById('list_container')
+        titleEl.textContent = `Edit ${type.charAt(0).toUpperCase() + type.slice(1)} List`
+        container.innerHTML = ""
+
+        let list = []
+        if (type === "instructors") list = [...state.instructors]
+        else if (type === "events") list = [...state.events]
+        else if (type === "agenda") list = [...state.agenda]
+
+        list.forEach((item, i) => {
+        const row = document.createElement('div')
+        row.className = "flex items-center gap-x-3 bg-white dark:bg-slate-800 border border-[#D1D9D7] dark:border-slate-700 rounded-2xl px-4 py-3"
+        row.innerHTML = `<input type="text" value="${item}" class="flex-1 bg-transparent focus:outline-none text-base"> <button onclick="this.parentElement.remove()" class="text-red-500 text-xl">×</button>`
+        container.appendChild(row)
+        })
+        modal.showModal()
+        }
+
+        window.addListItem = () => {
+        const container = document.getElementById('list_container')
+        const row = document.createElement('div')
+        row.className = "flex items-center gap-x-3 bg-white dark:bg-slate-800 border border-[#D1D9D7] dark:border-slate-700 rounded-2xl px-4 py-3"
+        row.innerHTML = `<input type="text" value="" class="flex-1 bg-transparent focus:outline-none text-base" placeholder="New item"> <button onclick="this.parentElement.remove()" class="text-red-500 text-xl">×</button>`
+        container.appendChild(row)
+        }
+
+        window.saveEditedList = () => {
+        const container = document.getElementById('list_container')
+        const inputs = container.querySelectorAll('input')
+        const newList = Array.from(inputs).map(i => i.value.trim()).filter(Boolean)
+        if (currentEditType === "instructors") state.instructors = newList
+        else if (currentEditType === "events") state.events = newList
+        else if (currentEditType === "agenda") state.agenda = newList
+        saveListsToRust()
+        closeModal()
+        renderAll()
+        }
+
+        window.closeModal = () => document.getElementById('edit_dialog').close()
+
+        // ====================== ZOOM ======================
+        window.changeZoom = (delta) => {
+        state.zoom = Math.max(70, Math.min(200, state.zoom + delta))
+        document.getElementById('zoom-display').textContent = `${state.zoom}%`
+        const frame = document.getElementById('preview_frame')
+        frame.style.transform = `scale(${state.zoom / 100})`
+        frame.style.transformOrigin = "top left"
+        }
+
+        window.resetZoom = () => {
+        state.zoom = 100
+        document.getElementById('zoom-display').textContent = `100%`
+        const frame = document.getElementById('preview_frame')
+        frame.style.transform = `scale(1)`
+        }
+
+        // ====================== COPY & SEND ======================
+        window.copyFormatted = async () => {
+        const html = await generateEmailHTML()
+        try {
+        const blob = new Blob([html], { type: "text/html" })
+        const plainText = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+        const plainBlob = new Blob([plainText], { type: "text/plain" })
+        await navigator.clipboard.write([new ClipboardItem({ "text/html": blob, "text/plain": plainBlob })])
+        alert("Rich HTML copied to clipboard!\n\nPaste directly into Gmail compose window.")
+        } catch (err) {
+        await writeText(html)
+        alert("Text version copied (HTML rich copy failed – still usable)")
+        }
+        }
+
+        window.sendToGmail = async () => {
+        const subject = document.getElementById('live_subject').textContent
+        const body = "Open the preview on the right and use the Copy button above for the full rich HTML email."
+        const encodedSubject = encodeURIComponent(subject)
+        const encodedBody = encodeURIComponent(body)
+        const url = `https://mail.google.com/mail/?view=cm&fs=1&su=${encodedSubject}&body=${encodedBody}`
+        try {
+        await invoke('open_url', { url })
+        } catch (e) {
+        window.open(url, '_blank')
+        }
+        }
+
+        // ====================== MANUAL LOCATION ======================
+        window.toggleManualLocation = () => {
+        const sel = document.getElementById('location_select').value
+        const manual = document.getElementById('manual_location')
+        if (sel === "Other (Manual Entry)") manual.classList.remove('hidden')
+        else manual.classList.add('hidden')
+        }
+
+        window.saveDraft = async () => {
+        await saveDraftToRust()
+        alert("✅ Draft saved to Documents/CAP Monadnock Squadron/temp_draft.json")
+        }
+
+        // ====================== STARTUP ======================
+        async function main() {
+        initTailwind()
+        await loadData()
+
+        // Auto-detect Color Guard when date changes
+        const dateInput = document.getElementById('meeting_date')
+        if (dateInput) dateInput.addEventListener('change', updateCgAuto)
+
+        console.log('%c✅ CAP Monadnock Squadron Email Generator (Rust + Tauri v2) ready – devUrl set to null (embedded)', 'color:#1a73e8;font-weight:bold')
+        }
+
+        main()
+    </script>
+</body>
+</html>
